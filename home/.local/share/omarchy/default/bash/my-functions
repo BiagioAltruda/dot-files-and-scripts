@@ -1,0 +1,40 @@
+#! /bin/bash 
+# Run current Maven project .jar after mvn compile
+function check-pom() {
+local currentDir=$1
+  if [[ -f "$currentDir/pom.xml" ]]; then
+
+    return 0
+  else 
+    return 1
+  fi
+}
+# run_mvn_jar "$(pwd)"
+function run_mvn_jar(){
+  local currentDir=$1
+  if check-pom "$currentDir"; then
+    echo -n "pom.xml file found. Proceed?[y/n]: "
+    read -r ans
+    if [[ $ans == "y" ]]; then
+      echo "compiling"
+    mvn compile || 2> error.log
+    # Assuming standard maven file structure
+    cd target || exit 1
+    java -jar *-SNAPSHOT.jar
+    cd ..
+    return 0
+  else
+    echo "quitting"
+    return 1
+    fi
+  else
+    if [[ "$currentDir" == "/" || -z "$currentDir" ]]; then
+      echo "pom.xml not found in any parent directory"
+      return 1
+    fi
+    local parentDir
+    parentDir=$(dirname "$currentDir")
+    run_mvn_jar "$parentDir"
+  fi
+}
+
